@@ -500,8 +500,13 @@
             // 2. Fallback: Tenta decodificar da URL (parâmetro d)
             if (!recibo && dataParam) {
                 try {
-                    const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(dataParam))));
-                    recibo = JSON.parse(jsonStr);
+                    let decodedStr = "";
+                    try {
+                        decodedStr = decodeURIComponent(escape(atob(decodeURIComponent(dataParam))));
+                    } catch (e1) {
+                        decodedStr = atob(decodeURIComponent(dataParam));
+                    }
+                    recibo = JSON.parse(decodedStr);
                     console.log("Recibo recuperado do parâmetro de URL resiliente.");
                 } catch (err) {
                     console.warn("Falha ao decodificar dados da URL:", err);
@@ -583,7 +588,6 @@
                     console.warn("Não foi possível atualizar métricas de visualização:", e);
                 }
             }
-        });
         });
 
         function showError(title, desc) {

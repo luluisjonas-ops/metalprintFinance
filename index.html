@@ -319,23 +319,18 @@
                             </div>
                         </div>
 
-                        <div class="card flex-2 ai-dash-card">
-                            <div class="card-header ai-header">
-                                <h3 class="card-title text-white"><i data-lucide="sparkles"></i> Assistente IA Metal Print</h3>
-                                <span class="ai-badge">Online</span>
+                        <div class="card flex-2">
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="info"></i> Dicas e Boas Práticas da Gráfica</h3>
                             </div>
-                            <div class="ai-card-body">
-                                <p class="text-secondary text-sm">Olá! Sou o assistente financeiro do seu ERP. Analiso suas vendas, ordens e estoque para te dar respostas imediatas.</p>
-                                <div class="ai-suggestions">
-                                    <button class="ai-suggest-btn">Qual cliente gera mais lucro?</button>
-                                    <button class="ai-suggest-btn">Qual material mais utilizo?</button>
-                                    <button class="ai-suggest-btn">Quanto posso gastar hoje?</button>
-                                    <button class="ai-suggest-btn">Quais ordens estão atrasadas?</button>
-                                </div>
-                                <div class="ai-input-row">
-                                    <input type="text" id="ai-dash-input" placeholder="Pergunte-me qualquer detalhe financeiro ou operacional..." />
-                                    <button class="btn btn-icon btn-primary" id="ai-dash-send"><i data-lucide="send"></i></button>
-                                </div>
+                            <div class="card-body" style="padding: 20px;">
+                                <p class="text-secondary text-sm">Controle prático para otimização de faturamento e produção de comunicação visual:</p>
+                                <ul style="margin-top: 12px; margin-left: 20px; font-size: 13px; color: var(--color-text-light); line-height: 1.8;">
+                                    <li><strong>Orçamentos Rápidos:</strong> Vincule materiais do estoque para calcular o custo exato com margem e perda.</li>
+                                    <li><strong>Produção Integrada:</strong> Todo orçamento aprovado avança automaticamente para o Kanban de Produção.</li>
+                                    <li><strong>Links Rastreáveis:</strong> Envie o link do cliente direto no WhatsApp para acompanhar visualizações em tempo real.</li>
+                                    <li><strong>Ordem de Serviço (PDF):</strong> Gere a OS padronizada em linhas e com campos para assinaturas operacionais.</li>
+                                </ul>
                             </div>
                         </div>
                     </div>
@@ -1248,27 +1243,10 @@
                                     <input type="text" id="config-empresa-cnpj" class="form-control" value="12.345.678/0001-99">
                                 </div>
                             </div>
-                            <div class="grid-2">
-                                <div class="form-group">
-                                    <label class="form-label">Chave de API do Gemini (IA Comercial/Gráfica)</label>
-                                    <input type="password" id="config-gemini-key" class="form-control" placeholder="Chave de API do Gemini (Cole aqui sua chave AIza...)">
-                                    <span class="text-xs text-secondary mt-1" style="display:block;">
-                                        Obtenha uma chave grátis em: <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--color-primary); font-weight:600;">aistudio.google.com/app/apikey</a>
-                                    </span>
-                                </div>
-                                <div class="form-group">
-                                    <label class="form-label">Status da Conexão IA</label>
-                                    <div style="padding:10px; background:var(--color-primary-light); border-radius:8px; font-size:13px; color:var(--color-primary); font-weight:600;">
-                                        <i data-lucide="sparkles" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"></i>
-                                        Cálculo Inteligente e IA Comercial Ativados
-                                    </div>
-                                </div>
-                            </div>
-
                             <h4 class="font-bold mt-3 border-top pt-3">Conexão Firebase Firestore</h4>
                             <div class="alert alert-info">
                                 <i data-lucide="info" style="min-width: 20px;"></i>
-                                <span>O sistema já está configurado com o Firestore fornecido. As coleções são gerenciadas em tempo real sob o contexto desta empresa.</span>
+                                <span>O sistema está sincronizado com o Firestore em tempo real. As coleções são sincronizadas entre todos os dispositivos conectados nesta empresa.</span>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Firebase Project ID</label>
@@ -1306,9 +1284,9 @@
                                     </p>
                                 </div>
                                 <div class="help-box">
-                                    <span class="help-title"><i data-lucide="sparkles"></i> Assistente IA Financeiro</span>
+                                    <span class="help-title"><i data-lucide="file-text"></i> Ordens de Serviço em PDF</span>
                                     <p class="text-xs text-secondary mt-1">
-                                        Use a barra do assistente de IA na parte inferior direita da tela para interagir com seus dados financeiros. Você pode perguntar sobre faturamento, ordens atrasadas ou estoque diretamente e o assistente fará a verificação instantânea das tabelas.
+                                        Gere a Ordem de Serviço pronta em PDF para impressão física com linhas para assinaturas da gerência e do funcionário responsável pela produção.
                                     </p>
                                 </div>
                             </div>
@@ -1318,32 +1296,6 @@
             </main>
         </div>
     </div>
-
-    <!-- AI FLOATING PANEL (BUSINESS IA) -->
-    <div class="ai-assistant-panel" id="ai-panel">
-        <div class="ai-panel-header" id="ai-panel-toggle">
-            <div class="flex-align gap-2">
-                <i data-lucide="sparkles" class="text-accent"></i>
-                <span class="font-bold text-white text-sm">Assistente Metal Print IA</span>
-            </div>
-            <button class="btn btn-icon btn-sm text-white" id="ai-panel-close-btn"><i data-lucide="chevron-down"></i></button>
-        </div>
-        <div class="ai-panel-body">
-            <div class="ai-chat-messages" id="ai-chat-messages">
-                <div class="ai-message ai-bot">
-                    Olá! Sou o seu assistente de gestão Metal Print. Como posso ajudar com finanças, estoque ou ordens hoje?
-                </div>
-            </div>
-            <div class="ai-panel-input">
-                <input type="text" id="ai-panel-input-field" placeholder="Escreva sua dúvida aqui...">
-                <button class="btn btn-icon btn-primary" id="ai-panel-send-btn"><i data-lucide="send"></i></button>
-            </div>
-        </div>
-    </div>
-    
-    <button class="ai-floating-trigger" id="ai-floating-btn" title="Conversar com a IA">
-        <i data-lucide="sparkles"></i>
-    </button>
 
     <!-- GENERAL MODALS -->
     <!-- 1. MODAL TRANSAÇÃO (NOVO LANÇAMENTO) -->
@@ -1898,12 +1850,6 @@
                         <input type="text" id="orc-objetivo" class="form-control" placeholder="Ex: Externo, instalação rápida, acabamento premium">
                     </div>
                 </div>
-                <div class="alert alert-info" id="budget-ai-help" style="margin-top: 8px;">
-                    <i data-lucide="sparkles"></i>
-                    <span>A IA vai sugerir materiais e verificar se há estoque disponível para este tipo de serviço.</span>
-                </div>
-                <div class="text-sm text-secondary mt-2" id="orc-material-recommendations"></div>
-
                 <div class="ai-budget-header" style="margin-top: 12px;">
                     <i data-lucide="package" style="width:16px;height:16px"></i>
                     <span class="font-bold">Materiais Utilizados</span>
@@ -1985,21 +1931,11 @@
                     </div>
                 </div>
 
-                <!-- AI Calculation Section -->
-                <div class="ai-calc-section" id="ai-calc-section" style="display:none">
-                    <div class="ai-calc-header">
-                        <i data-lucide="sparkles" style="width:18px;height:18px"></i>
-                        <span>Análise Avançada da IA Gemini</span>
-                        <div class="ai-loading" id="ai-calc-loading" style="display:none"></div>
-                    </div>
-                    <div id="ai-calc-result" class="ai-calc-result"></div>
-                </div>
-
                 <div class="flex-between gap-2 border-top pt-3">
                     <button type="button" class="btn btn-outline" data-close="modal-orcamento">Cancelar</button>
                     <div class="flex-align gap-2">
-                        <button type="button" class="btn btn-ai btn-icon-text" id="orc-btn-calcular-ia">
-                            <i data-lucide="sparkles"></i> Calcular com IA
+                        <button type="button" class="btn btn-primary btn-icon-text" id="orc-btn-calcular">
+                            <i data-lucide="calculator"></i> Recalcular Valores
                         </button>
                         <button type="button" class="btn btn-success btn-icon-text" id="orc-btn-salvar">
                             <i data-lucide="check"></i> Salvar Orçamento

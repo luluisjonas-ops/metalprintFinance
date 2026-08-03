@@ -561,8 +561,13 @@
             // 2. Fallback: URL Parameter (d=...)
             if (!orc && dataParam) {
                 try {
-                    const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(dataParam))));
-                    orc = JSON.parse(jsonStr);
+                    let decodedStr = "";
+                    try {
+                        decodedStr = decodeURIComponent(escape(atob(decodeURIComponent(dataParam))));
+                    } catch (e1) {
+                        decodedStr = atob(decodeURIComponent(dataParam));
+                    }
+                    orc = JSON.parse(decodedStr);
                     console.log("Orçamento recuperado do parâmetro de URL resiliente.");
                 } catch (err) {
                     console.warn("Falha ao decodificar orçamento da URL:", err);

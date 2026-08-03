@@ -64,67 +64,6 @@ function buildPublicBudgetUrl(orcamento) {
     return `${baseUrl}orcamento-publico.html?id=${orcamento.id}${encoded ? '&d=' + encoded : ''}`;
 }
 
-// Configuração Gemini API com Rotação de Modelos e Tratamento de Cota
-async function callGeminiAPI(promptText, systemInstruction = "") {
-    const customKey = localStorage.getItem("mp_gemini_api_key");
-    const key = customKey && customKey.trim() !== "" ? customKey.trim() : "AIzaSyA_IIOZ9J3YvrWr__ipeoolT6m1bGQ82kk";
-    
-    // Lista de modelos suportados para fallback sequencial
-    const candidateModels = [
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-        "gemini-1.5-flash",
-        "gemini-2.0-flash-lite"
-    ];
-    
-    let lastErrorMessage = "";
-
-    for (const modelName of candidateModels) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${key}`;
-        
-        const requestBody = {
-            contents: [{
-                parts: [{ text: promptText }]
-            }]
-        };
-        
-        if (systemInstruction) {
-            requestBody.systemInstruction = {
-                parts: [{ text: systemInstruction }]
-            };
-        }
-        
-        try {
-            const response = await fetch(url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(requestBody)
-            });
-            
-            const resData = await response.json();
-            
-            if (response.ok && resData.candidates && resData.candidates.length > 0) {
-                return resData.candidates[0].content.parts[0].text;
-            }
-            
-            if (resData.error) {
-                lastErrorMessage = resData.error.message || `Erro no modelo ${modelName}`;
-                console.warn(`[Gemini API Warning] Modelo ${modelName} falhou:`, lastErrorMessage);
-                
-                // Se for limite de cota (429 ou quota limit), continua para o próximo modelo
-                if (response.status === 429 || lastErrorMessage.toLowerCase().includes("quota")) {
-                    continue;
-                }
-            }
-        } catch (e) {
-            lastErrorMessage = e.message;
-            console.warn(`[Gemini API Exception] Erro no modelo ${modelName}:`, e);
-        }
-    }
-    
-    throw new Error(lastErrorMessage || "Limite de cota de API atingido ou chave API não configurada.");
-}
-
 // Motor de Cálculo Matemático Offline (Comunicação Visual)
 function calculateLocalBudget(largura, altura, quantidade, margem, materiais = [], instalacao = "nao-aplica", deslocamento = 0) {
     const w = parseFloat(largura) || 1.0;
@@ -327,7 +266,7 @@ function setupRealtimeListeners() {
 async function dbSave(collectionName, data) {
     data.companyId = state.companyId;
     if (!data.id) {
-        data.id = collectionName + "_" + Date.now();
+        data.id = collectionName + "_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6);
     }
     
     // Atualiza o estado local instantaneamente para resposta imediata da UI
@@ -339,7 +278,8 @@ async function dbSave(collectionName, data) {
             await db.collection(collectionName).doc(data.id).set(data, { merge: true });
             console.log(`[Cloud Sync] Documento ${data.id} salvo no Firestore (${collectionName}).`);
         } catch (e) {
-            console.warn(`[Cloud Sync Warning] Erro ao sincronizar ${collectionName} na nuvem:`, e);
+            console.error(`[Cloud Sync Error] Erro ao sincronizar ${collectionName} na nuvem:`, e);
+            alert(`Aviso de Sincronização: O registro foi salvo localmente, mas não pôde ser enviado para a nuvem. Verifique se as regras do Firebase Firestore no Console estão liberadas (allow read, write: if true;).`);
         }
     }
 }
@@ -1444,24 +1384,11 @@ function generateOSPDF(osId) {
     if (!os) return alert("OS não encontrada.");
 
     const cli = state.clientes.find(c => c.nome === os.cliente) || {};
-    const valorExibido = os.valorTotal && os.valorTotal > 0 ? 'Valor reservado ao gestor' : 'Não informado';
+    const dataFormatted = formatDateBR(os.prazo || new Date().toISOString().split("T")[0]);
     
-    // Montar materiais
-    let materiaisHTML = "";
+    let materiaisStr = "";
     if (os.materiaisUtilizados && os.materiaisUtilizados.length > 0) {
-        os.materiaisUtilizados.forEach(m => {
-            materiaisHTML += `
-                <tr>
-                    <td><code>${m.codigo}</code></td>
-                    <td>${m.nome}</td>
-                    <td>${m.quantidade}</td>
-                    <td>${formatCurrency(m.preco)}</td>
-                    <td><strong>${formatCurrency(m.total)}</strong></td>
-                </tr>
-            `;
-        });
-    } else {
-        materiaisHTML = `<tr><td colspan="5" class="empty-state" style="text-align:center">Nenhum material associado a esta OS.</td></tr>`;
+        materiaisStr = os.materiaisUtilizados.map(m => `${m.nome} (${m.quantidade}un)`).join(", ");
     }
 
     const printWindow = window.open("", "_blank");
@@ -1469,120 +1396,82 @@ function generateOSPDF(osId) {
         <!DOCTYPE html>
         <html>
         <head>
-            <title>Ordem de Serviço \${os.numero}</title>
-            <link rel="preconnect" href="https://fonts.googleapis.com">
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-            <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+            <meta charset="UTF-8">
+            <title>Ordem de Serviço ${os.numero}</title>
             <style>
-                body { font-family: 'Inter', sans-serif; padding: 20px; color: #0f172a; line-height: 1.5; background: #fff; }
-                .print-doc { max-width: 800px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 40px; border-radius: 12px; }
-                .print-doc-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #5925e0; padding-bottom: 20px; margin-bottom: 30px; }
-                .print-company-name { font-size: 24px; font-weight: 800; color: #5925e0; margin: 0; }
-                .print-company-sub { font-size: 12px; color: #64748b; margin-top: 4px; }
-                .print-doc-number { text-align: right; }
-                .print-doc-number h2 { font-size: 22px; margin: 0; color: #0f172a; }
-                .print-doc-number span { font-size: 12px; color: #64748b; }
-                .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
-                .info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
-                .info-box h4 { margin: 0 0 8px 0; font-size: 13px; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px; }
-                .info-box p { margin: 4px 0; font-size: 13px; }
-                .print-section { margin-bottom: 24px; }
-                .print-section h3 { font-size: 13px; font-weight: 700; text-transform: uppercase; color: #64748b; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin: 0 0 12px 0; }
-                .print-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
-                .print-table th { background: #f8fafc; padding: 10px 14px; text-align: left; font-weight: 600; color: #475569; border: 1px solid #e2e8f0; }
-                .print-table td { padding: 10px 14px; border: 1px solid #e2e8f0; }
-                .print-total-box { background: #5925e0; color: white; padding: 16px 24px; border-radius: 8px; text-align: right; margin-top: 20px; }
-                .print-total-box .label { font-size: 12px; opacity: 0.8; }
-                .print-total-box .value { font-size: 28px; font-weight: 800; margin-top: 2px; }
-                .print-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 60px; }
-                .signature-block { display: flex; flex-direction: column; align-items: center; }
-                .signature-line { border-top: 1px solid #0f172a; width: 80%; padding-top: 8px; font-size: 12px; color: #64748b; text-align: center; }
-                .print-footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; text-align: center; }
-                .no-print-btn { background: #5925e0; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-bottom: 20px; font-family: 'Inter', sans-serif; font-size: 13px; }
-                @media print { .no-print-btn { display: none; } body { padding: 0; } .print-doc { border: none; padding: 0; } }
+                @page { size: A4 portrait; margin: 15mm; }
+                * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+                body { margin: 0; padding: 20px; color: #000; background: #fff; line-height: 1.4; }
+                .os-wrapper { max-width: 800px; margin: 0 auto; }
+                .os-header-title { text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 25px; margin-top: 10px; }
+                .os-meta-row { display: flex; gap: 30px; font-size: 15px; font-weight: bold; margin-bottom: 20px; }
+                .os-line-input { border-bottom: 1px solid #000; padding: 0 10px; font-weight: normal; min-width: 140px; display: inline-block; }
+                
+                .section-header { font-size: 13px; font-weight: bold; margin-bottom: 5px; margin-top: 15px; }
+                
+                .os-table { width: 100%; border-collapse: collapse; border: 2px solid #000; margin-bottom: 20px; }
+                .os-table th, .os-table td { border: 1px solid #000; padding: 12px; font-size: 13px; vertical-align: top; text-align: left; }
+                .os-table tr { height: 40px; }
+                
+                .os-obs-lines { width: 100%; border-collapse: collapse; border: 2px solid #000; margin-bottom: 50px; }
+                .os-obs-lines td { border: 1px solid #000; height: 32px; padding: 6px 12px; font-size: 13px; }
+                
+                .signatures-container { display: flex; justify-content: space-around; margin-top: 60px; text-align: center; font-size: 12px; font-weight: bold; }
+                .sig-box { width: 42%; display: flex; flex-direction: column; align-items: center; }
+                .sig-title { margin-bottom: 8px; font-size: 13px; }
+                .sig-line { width: 100%; text-align: center; font-weight: bold; letter-spacing: 2px; border-bottom: 1px dashed #000; margin-top: 15px; }
+                
+                .no-print { margin-bottom: 20px; text-align: right; }
+                .btn-print { background: #000; color: #fff; border: none; padding: 10px 20px; font-size: 13px; font-weight: bold; cursor: pointer; border-radius: 4px; }
+                @media print { .no-print { display: none; } body { padding: 0; } }
             </style>
         </head>
         <body>
-            <div style="max-width: 800px; margin: 0 auto; text-align: right;">
-                <button class="no-print-btn" onclick="window.print()">Imprimir OS / Salvar PDF</button>
+            <div class="no-print">
+                <button class="btn-print" onclick="window.print()">Imprimir / Salvar PDF</button>
             </div>
-            <div class="print-doc">
-                <div class="print-doc-header">
-                    <div>
-                        <h1 class="print-company-name">\${state.companyName}</h1>
-                        <div class="print-company-sub">CNPJ: \${state.companyCnpj} | ERP Operacional</div>
-                    </div>
-                    <div class="print-doc-number">
-                        <h2>ORDEM DE SERVIÇO</h2>
-                        <span>Nº: <strong>\${os.numero}</strong> | Emitido em: \${new Date().toLocaleDateString("pt-BR")}</span>
-                    </div>
+            <div class="os-wrapper">
+                <div class="os-header-title">ORDEM DE SERVIÇO</div>
+                
+                <div class="os-meta-row">
+                    <div>Nº: <span class="os-line-input">${os.numero}</span></div>
+                    <div>Data: <span class="os-line-input">${dataFormatted}</span></div>
                 </div>
 
-                <div class="grid-2">
-                    <div class="info-box">
-                        <h4>Cliente</h4>
-                        <p><strong>\${os.cliente}</strong></p>
-                        <p>Documento: \${cli.documento || '-'}</p>
-                        <p>Telefone: \${cli.telefone || '-'}</p>
-                        <p>Endereço: \${cli.endereco || '-'}</p>
-                        <p>Cidade/UF: \${cli.cidade || '-'}</p>
+                <div class="section-header">Descrição do Serviço</div>
+                <table class="os-table">
+                    <tr>
+                        <td style="width: 33%;"><strong>Cliente:</strong> ${os.cliente}<br><strong>Doc:</strong> ${cli.documento || '-'}</td>
+                        <td style="width: 33%;"><strong>Serviço:</strong> ${os.descricao}</td>
+                        <td style="width: 34%;"><strong>Responsável:</strong> ${os.responsavel || '-'}<br><strong>Prazo:</strong> ${dataFormatted}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Materiais:</strong> ${materiaisStr || 'Padrão da Produção'}</td>
+                        <td><strong>Valor Total:</strong> ${os.valorTotal ? formatCurrency(os.valorTotal) : 'Sob Consulta'}</td>
+                        <td><strong>Status:</strong> ${os.status}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="height: 60px;"><strong>Especificações Técnicas:</strong> ${os.descricao}</td>
+                    </tr>
+                </table>
+
+                <div class="section-header">Observações</div>
+                <table class="os-obs-lines">
+                    <tr><td>${os.financeiroStatus ? 'Status Financeiro: ' + os.financeiroStatus : ''} ${os.metodoRecebimento ? '| Forma de Pagamento: ' + os.metodoRecebimento : ''}</td></tr>
+                    <tr><td>&nbsp;</td></tr>
+                    <tr><td>&nbsp;</td></tr>
+                    <tr><td>&nbsp;</td></tr>
+                </table>
+
+                <div class="signatures-container">
+                    <div class="sig-box">
+                        <div class="sig-title">Assinatura do Gerente</div>
+                        <div class="sig-line">&nbsp;</div>
                     </div>
-                    <div class="info-box">
-                        <h4>Detalhes da OS</h4>
-                        <p>Prazo de Entrega: <strong>\${formatDateBR(os.prazo)}</strong></p>
-                        <p>Responsável: \${os.responsavel || '-'}</p>
-                        <p>Status Produção: \${os.status}</p>
-                        <p>Status Financeiro: \${os.financeiroStatus}</p>
+                    <div class="sig-box">
+                        <div class="sig-title">Assinatura do Funcionário</div>
+                        <div class="sig-line">&nbsp;</div>
                     </div>
-                </div>
-
-                <div class="print-section">
-                    <h3>Descrição do Serviço / Projeto</h3>
-                    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; font-size:13px; white-space:pre-wrap;">\${os.descricao}</div>
-                </div>
-
-                <div class="print-section">
-                    <h3>Materiais e Insumos Vinculados</h3>
-                    <table class="print-table">
-                        <thead>
-                            <tr>
-                                <th>Código</th>
-                                <th>Material</th>
-                                <th>Qtd</th>
-                                <th>Preço de Custo</th>
-                                <th>Subtotal</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            \${materiaisHTML}
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="print-total-box">
-                    <div class="label">VALOR TOTAL DO SERVIÇO</div>
-                    <div class="value">\${os.valorTotal && os.valorTotal > 0 ? 'Valor reservado ao gestor' : 'Não informado'}</div>
-                </div>
-
-                <div class="print-signatures">
-                    <div class="signature-block">
-                        <div style="height:50px"></div>
-                        <div class="signature-line">
-                            <strong>\${os.responsavel || 'Responsável Operacional'}</strong><br>
-                            Assinatura do Responsável
-                        </div>
-                    </div>
-                    <div class="signature-block">
-                        <div style="height:50px"></div>
-                        <div class="signature-line">
-                            <strong>Gerente da Empresa</strong><br>
-                            Assinatura do Autorizador
-                        </div>
-                    </div>
-                </div>
-
-                <div class="print-footer">
-                    Documento operacional gerado automaticamente via ERP Metal Print Finance. Todos os materiais descritos foram debitados do estoque da empresa.
                 </div>
             </div>
         </body>
@@ -2022,39 +1911,6 @@ function handleOSFinish(os) {
     }
 }
 
-// 6. MOTOR DE ASSISTENTE DE IA REAL DO GEMINI
-async function processAIChat(question) {
-    const context = {
-        empresa: { nome: state.companyName, cnpj: state.companyCnpj },
-        clientes: state.clientes.map(c => ({ nome: c.nome, responsavel: c.responsavel, cidade: c.cidade })),
-        fornecedores: state.fornecedores.map(f => ({ nome: f.nome, insumos: f.insumos })),
-        funcionarios: state.funcionarios.map(f => ({ nome: f.nome, cargo: f.cargo, salario: f.salario, custoHora: f.custoHora })),
-        materiais_estoque: state.materiais.map(m => ({ codigo: m.codigo, nome: m.nome, quantidade: m.quantidade, unidade: m.unidade, precoCompra: m.precoCompra, precoVenda: m.precoVenda, min: m.qtdMinima })),
-        financeiro: state.financeiro.map(f => ({ data: f.data, descricao: f.descricao, tipo: f.tipo, categoria: f.categoria, valor: f.valor, pago: f.pago, centroCusto: f.centroCusto })),
-        orcamentos: state.orcamentos.map(o => ({ data: o.data, cliente: o.cliente, produto: o.produto, valorFinal: o.valorFinal, status: o.status })),
-        ordens_servico: state.ordens_servico.map(o => ({ numero: o.numero, cliente: o.cliente, descricao: o.descricao, prazo: o.prazo, responsavel: o.responsavel, valorTotal: o.valorTotal, status: o.status, financeiroStatus: o.financeiroStatus })),
-        metas: state.metas
-    };
-
-    const systemPrompt = `Você é a IA assistente oficial do ERP Metal Print Finance (Comunicação Visual).
-Você tem acesso a todos os dados do sistema em tempo real em formato JSON abaixo.
-Sua missão é responder a qualquer pergunta do usuário sobre finanças, estoque, ordens de serviço, clientes, etc., de forma direta, clara e profissional.
-Use formatação Markdown simples nas respostas (negrito, listas, etc.). Quando o usuário fizer perguntas que exijam cálculos (como lucro, totais, maiores faturamentos, atrasos), faça as contas com base nos dados reais fornecidos abaixo e dê a resposta exata.
-
-Dados atuais do ERP:
-${JSON.stringify(context, null, 2)}
-
-Pergunta do usuário: "${question}"
-Resposta:`;
-
-    try {
-        return await callGeminiAPI(systemPrompt);
-    } catch (e) {
-        console.error("Erro na resposta do Gemini:", e);
-        return "Desculpe, tive um problema ao me conectar com a IA do Gemini. Verifique sua conexão ou tente novamente.";
-    }
-}
-
 // 7. AUXILIARES E CONVERSORES
 function formatCurrency(val) {
     return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(val || 0);
@@ -2429,93 +2285,13 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    document.getElementById("orc-btn-calcular-ia").addEventListener("click", async () => {
-        const largura = parseFloat(document.getElementById("orc-largura").value) || 1;
-        const altura = parseFloat(document.getElementById("orc-altura").value) || 1;
-        const quantidade = parseInt(document.getElementById("orc-quantidade").value, 10) || 1;
-        const margem = parseFloat(document.getElementById("orc-margem").value) || 50;
-        const instalacao = document.getElementById("orc-instalação").value;
-        const deslocamento = parseFloat(document.getElementById("orc-deslocamento").value) || 0;
-        const materiais = state.orcMateriaisVinculados;
-
-        const section = document.getElementById("ai-calc-section");
-        const loader = document.getElementById("ai-calc-loading");
-        const resultDiv = document.getElementById("ai-calc-result");
-
-        section.style.display = "block";
-        loader.style.display = "inline-block";
-        resultDiv.innerHTML = "Calculando e analisando com a IA do Gemini...";
-
-        // Primeiro tenta com o Gemini
-        const prompt = `Você é um especialista em orçamento e custos de Comunicação Visual.
-Calcule o preço de venda sugerido para uma placa/peça com as seguintes especificações:
-- Largura: ${largura} metros
-- Altura: ${altura} metros
-- Quantidade: ${quantidade} peças
-- Margem de Lucro Desejada: ${margem}%
-- Materiais que serão utilizados:
-${JSON.stringify(materiais, null, 2)}
-
-Considere a área quadrada total da peça (${largura * altura}m² por peça). Considere uma perda padrão de 10% na matéria-prima.
-Calcule e retorne EXATAMENTE no formato JSON a seguir:
-{
-  "areaTotal": 0.00,
-  "custoMaterial": 0.00,
-  "custoProducao": 0.00,
-  "custoTotal": 0.00,
-  "precoSugerido": 0.00,
-  "lucroEstimado": 0.00,
-  "margemEfetiva": 0,
-  "tempoProducaoDias": 1.5,
-  "explicacao": "Escreva aqui uma explicação detalhada e bonita para o cliente entender o valor."
-}`;
-
-        let res = null;
-
-        try {
-            const rawResponse = await callGeminiAPI(prompt);
-            let cleanText = rawResponse.trim();
-            if (cleanText.startsWith("```")) {
-                cleanText = cleanText.replace(/^```json/, "").replace(/```$/, "").trim();
-            }
-            res = JSON.parse(cleanText);
-        } catch (e) {
-            console.warn("API Gemini indisponível ou limite de cota atingido. Usando motor de cálculo local:", e);
-            res = calculateLocalBudget(largura, altura, quantidade, margem, materiais, instalacao, deslocamento);
-            res.explicacao += " (Nota: Calculado via Motor Híbrido de Comunicação Visual enquanto a IA está em alta demanda).";
-        }
-
-        loader.style.display = "none";
-        
-        if (res) {
-            document.getElementById("orc-btn-salvar").dataset.valCalculado = JSON.stringify(res);
-
-            resultDiv.innerHTML = `
-                <div class="result-grid">
-                    <div class="result-item">
-                        <div class="result-label">Área Total</div>
-                        <div class="result-value primary">${res.areaTotal.toFixed(2)} m²</div>
-                    </div>
-                    <div class="result-item">
-                        <div class="result-label">Custo Matéria-Prima</div>
-                        <div class="result-value danger">${formatCurrency(res.custoMaterial)}</div>
-                    </div>
-                    <div class="result-item">
-                        <div class="result-label">Custo Operacional Total</div>
-                        <div class="result-value danger">${formatCurrency(res.custoTotal)}</div>
-                    </div>
-                    <div class="result-item">
-                        <div class="result-label">Preço de Venda Recomendado</div>
-                        <div class="result-value">${formatCurrency(res.precoSugerido)}</div>
-                    </div>
-                </div>
-                <div style="margin-top:16px; border-top: 1px solid rgba(255,255,255,0.08); padding-top:12px;">
-                    <strong>Explicação do Orçamento:</strong>
-                    <p style="margin-top:6px; color:#cbd5e1;">${res.explicacao}</p>
-                </div>
-            `;
-        }
-    });
+    const calcBtn = document.getElementById("orc-btn-calcular");
+    if (calcBtn) {
+        calcBtn.addEventListener("click", () => {
+            updateLiveBudgetCalc();
+            alert("Cálculo de orçamento atualizado com sucesso!");
+        });
+    }
 
     document.getElementById("orc-btn-salvar").addEventListener("click", async () => {
         const cliente = document.getElementById("orc-cliente").value;
@@ -2539,15 +2315,6 @@ Calcule e retorne EXATAMENTE no formato JSON a seguir:
             document.getElementById("orc-instalação").value,
             parseFloat(document.getElementById("orc-deslocamento").value) || 0
         );
-
-        const dataCalculada = document.getElementById("orc-btn-salvar").dataset.valCalculado;
-        if (dataCalculada) {
-            try {
-                const parsed = JSON.parse(dataCalculada);
-                valores.precoSugerido = parsed.precoSugerido;
-                valores.custoTotal = parsed.custoTotal;
-            } catch(e) {}
-        }
 
         const orcId = "orc_" + Date.now();
         const orc = {
@@ -2574,13 +2341,32 @@ Calcule e retorne EXATAMENTE no formato JSON a seguir:
         };
 
         await dbSave("orcamentos", orc);
+
+        // CONECTAR COM PRODUÇÃO: Gerar automaticamente uma OS no Kanban de Produção
+        const osNum = `OS-${new Date().getFullYear()}-${String(state.ordens_servico.length + 1001).padStart(4, '0')}`;
+        const os = {
+            id: "os_" + Date.now(),
+            numero: osNum,
+            cliente: cliente,
+            descricao: `[Orçamento] ${descricao} (${largura}x${altura} m - ${quantidade} un)`,
+            prazo: validade || new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+            responsavel: state.funcionarios[0] ? state.funcionarios[0].nome : "Aguardando Atribuição",
+            materiaisUtilizados: state.orcMateriaisVinculados || [],
+            custoExtra: parseFloat(document.getElementById("orc-deslocamento").value) || 0,
+            valorTotal: valores.precoSugerido,
+            status: "Aprovado / Fila",
+            financeiroStatus: "Pendente",
+            metodoRecebimento: "PIX",
+            dataFinalizado: null
+        };
+        await dbSave("ordens_servico", os);
+
         document.getElementById("modal-orcamento").classList.remove("show");
-        document.getElementById("orc-btn-salvar").dataset.valCalculado = "";
         
         // Gerar link público seguro com payload de backup
         const publicUrl = buildPublicBudgetUrl(orc);
         
-        const confirmed = confirm(`✅ Orçamento criado com sucesso!\n\nLink público rastreável (para enviar ao cliente):\n${publicUrl}\n\nDeseja abrir o orçamento agora?`);
+        const confirmed = confirm(`✅ Orçamento criado e enviado para a Produção (Kanban)!\n\nLink público rastreável (para enviar ao cliente):\n${publicUrl}\n\nDeseja abrir o orçamento agora?`);
         if (confirmed) {
             window.open(publicUrl, '_blank');
         }
