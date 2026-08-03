@@ -674,22 +674,35 @@
             document.getElementById("budget-content").style.display = "block";
             lucide.createIcons();
 
-            // Incrementar Visualizações no Firestore
-            if (docRef && db) {
-                try {
-                    const viewsCount = (orc.visualizacoes || 0) + 1;
-                    docRef.update({
-                        visualizacoes: viewsCount,
-                        ultimaVisualizacao: new Date().toISOString()
-                    }).catch(() => {});
-                    db.collection("visualizacoes_orcamentos").add({
-                        orcamentoId: orcamentoId || "url_shared",
-                        timestamp: new Date().toISOString(),
-                        device: navigator.userAgent
-                    }).catch(() => {});
-                } catch (e) {
-                    console.warn("Não foi possível registrar estatísticas de visualização:", e);
+            // Incrementar Visualizações no Firestore e LocalStorage a cada abertura do link pelo cliente
+            const targetId = orc.id || orcamentoId;
+            if (targetId) {
+                if (db) {
+                    try {
+                        db.collection("orcamentos").doc(targetId).set({
+                            visualizacoes: firebase.firestore.FieldValue.increment(1),
+                            ultimaVisualizacao: new Date().toISOString()
+                        }, { merge: true }).catch(err => console.warn("Erro ao registrar visualizações no Firestore:", err));
+
+                        db.collection("visualizacoes_orcamentos").add({
+                            orcamentoId: targetId,
+                            timestamp: new Date().toISOString(),
+                            device: navigator.userAgent
+                        }).catch(() => {});
+                    } catch (e) {
+                        console.warn("Não foi possível registrar estatísticas de visualização:", e);
+                    }
                 }
+
+                try {
+                    const localOrcs = JSON.parse(localStorage.getItem("mp_finance_orcamentos") || "[]");
+                    const found = localOrcs.find(o => o.id === targetId);
+                    if (found) {
+                        found.visualizacoes = (found.visualizacoes || 0) + 1;
+                        found.ultimaVisualizacao = new Date().toISOString();
+                        localStorage.setItem("mp_finance_orcamentos", JSON.stringify(localOrcs));
+                    }
+                } catch (e) {}
             }
         });
 

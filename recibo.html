@@ -571,22 +571,35 @@
             document.getElementById("receipt-content").style.display = "block";
             lucide.createIcons();
 
-            // Incrementar visualizações no Firestore se o docRef for válido
-            if (docRef && db) {
-                try {
-                    const viewsCount = (recibo.visualizacoes || 0) + 1;
-                    docRef.update({
-                        visualizacoes: viewsCount,
-                        ultimaVisualizacao: new Date().toISOString()
-                    }).catch(() => {});
-                    db.collection("visualizacoes_recibos").add({
-                        reciboId: reciboId || "url_shared",
-                        timestamp: new Date().toISOString(),
-                        device: navigator.userAgent
-                    }).catch(() => {});
-                } catch (e) {
-                    console.warn("Não foi possível atualizar métricas de visualização:", e);
+            // Incrementar visualizações a cada abertura do link (Firestore + LocalStorage)
+            const targetId = recibo.id || reciboId;
+            if (targetId) {
+                if (db) {
+                    try {
+                        db.collection("recibos").doc(targetId).set({
+                            visualizacoes: firebase.firestore.FieldValue.increment(1),
+                            ultimaVisualizacao: new Date().toISOString()
+                        }, { merge: true }).catch(err => console.warn("Erro ao atualizar visualizações no Firestore:", err));
+
+                        db.collection("visualizacoes_recibos").add({
+                            reciboId: targetId,
+                            timestamp: new Date().toISOString(),
+                            device: navigator.userAgent
+                        }).catch(() => {});
+                    } catch (e) {
+                        console.warn("Não foi possível atualizar métricas de visualização:", e);
+                    }
                 }
+
+                try {
+                    const localRecibos = JSON.parse(localStorage.getItem("mp_finance_recibos") || "[]");
+                    const found = localRecibos.find(r => r.id === targetId);
+                    if (found) {
+                        found.visualizacoes = (found.visualizacoes || 0) + 1;
+                        found.ultimaVisualizacao = new Date().toISOString();
+                        localStorage.setItem("mp_finance_recibos", JSON.stringify(localRecibos));
+                    }
+                } catch (e) {}
             }
         });
 
