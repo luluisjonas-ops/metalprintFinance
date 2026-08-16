@@ -1289,25 +1289,20 @@ function renderRecibos() {
     triggerLucide();
 }
 
-// Modais e auxiliares de orçamentos e recibos
+// Modais e auxiliares de orçamentos e recibos (Estilo Visua.com.br)
+state.orcItens = [];
+
 function openBudgetModal() {
-    state.orcMateriaisVinculados = [];
+    state.orcItens = [];
     document.getElementById("orc-descricao").value = "";
-    document.getElementById("orc-largura").value = "1.00";
-    document.getElementById("orc-altura").value = "1.00";
-    document.getElementById("orc-quantidade").value = "1";
-    document.getElementById("orc-margem").value = "50";
     document.getElementById("orc-validade").value = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-    document.getElementById("orc-tipo-servico").value = "personalizado";
-    document.getElementById("orc-objetivo").value = "";
-    document.getElementById("orc-instalação").value = "metalprint";
-    document.getElementById("orc-deslocamento").value = "0";
-    document.getElementById("orc-material-qtd").value = "0";
     
-    // Esconder seção da IA
-    document.getElementById("ai-calc-section").style.display = "none";
-    document.getElementById("ai-calc-result").innerHTML = "";
-    renderBudgetRecommendations();
+    const valDisp = document.getElementById("orc-validade-display");
+    if (valDisp) valDisp.textContent = formatDateBR(document.getElementById("orc-validade").value);
+
+    document.getElementById("orc-instalacao-valor").value = "0";
+    document.getElementById("orc-deslocamento").value = "0";
+    document.getElementById("orc-desconto").value = "0";
 
     // Popular clientes
     const cliSel = document.getElementById("orc-cliente");
@@ -1319,19 +1314,123 @@ function openBudgetModal() {
         cliSel.innerHTML = `<option value="">Nenhum cliente cadastrado</option>`;
     }
 
-    // Popular materiais
-    const matSel = document.getElementById("orc-material-sel");
-    matSel.innerHTML = "";
-    state.materiais.forEach(m => {
-        matSel.innerHTML += `<option value="${m.id}">${m.nome} (compra: ${formatCurrency(m.precoCompra)})</option>`;
+    // Adicionar 1 item inicial por padrão
+    addBudgetRow({
+        produto: "Lona 440g c/ Ilhós",
+        largura: 1.0,
+        altura: 1.0,
+        quantidade: 1,
+        precoM2: 65.00,
+        acabamento: "Ilhós a cada 50cm"
     });
-    if (state.materiais.length === 0) {
-        matSel.innerHTML = `<option value="">Nenhum material cadastrado</option>`;
-    }
 
-    renderOrcMaterialsTable();
-    updateLiveBudgetCalc();
+    recalcOrcTotal();
     document.getElementById("modal-orcamento").classList.add("show");
+}
+
+function addBudgetRow(itemData = {}) {
+    state.orcItens.push({
+        produto: itemData.produto || "Lona / Banner",
+        largura: itemData.largura || 1.0,
+        altura: itemData.altura || 1.0,
+        quantidade: itemData.quantidade || 1,
+        precoM2: itemData.precoM2 || 60.00,
+        acabamento: itemData.acabamento || "Sem acabamento"
+    });
+    renderOrcItensTable();
+}
+
+function removeBudgetRow(idx) {
+    state.orcItens.splice(idx, 1);
+    renderOrcItensTable();
+}
+
+function updateBudgetItemField(idx, field, val) {
+    if (!state.orcItens[idx]) return;
+    if (field === 'produto' || field === 'acabamento') {
+        state.orcItens[idx][field] = val;
+    } else {
+        state.orcItens[idx][field] = parseFloat(val) || 0;
+    }
+    recalcOrcTotal();
+}
+
+function renderOrcItensTable() {
+    const tbody = document.getElementById("orc-itens-tbody");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+
+    state.orcItens.forEach((item, idx) => {
+        const areaUnit = (item.largura || 0) * (item.altura || 0);
+        const areaTotal = areaUnit * (item.quantidade || 1);
+        const totalItem = areaTotal * (item.precoM2 || 0);
+
+        tbody.innerHTML += `
+            <tr style="border-bottom:1px solid var(--color-border);">
+                <td style="padding:6px 8px;">
+                    <input type="text" class="form-control btn-sm" value="${item.produto}" oninput="updateBudgetItemField(${idx}, 'produto', this.value)" placeholder="Ex: Lona 440g">
+                </td>
+                <td style="padding:6px 4px;">
+                    <input type="number" step="0.01" class="form-control btn-sm text-center" value="${item.largura}" oninput="updateBudgetItemField(${idx}, 'largura', this.value)">
+                </td>
+                <td style="padding:6px 4px;">
+                    <input type="number" step="0.01" class="form-control btn-sm text-center" value="${item.altura}" oninput="updateBudgetItemField(${idx}, 'altura', this.value)">
+                </td>
+                <td style="padding:6px 4px;">
+                    <input type="number" class="form-control btn-sm text-center" value="${item.quantidade}" oninput="updateBudgetItemField(${idx}, 'quantidade', this.value)">
+                </td>
+                <td style="padding:6px 4px;">
+                    <input type="number" step="0.01" class="form-control btn-sm text-center" value="${item.precoM2}" oninput="updateBudgetItemField(${idx}, 'precoM2', this.value)">
+                </td>
+                <td style="padding:6px 8px;">
+                    <input type="text" class="form-control btn-sm" value="${item.acabamento}" oninput="updateBudgetItemField(${idx}, 'acabamento', this.value)" placeholder="Bastão / Ilhós">
+                </td>
+                <td style="padding:6px 8px; text-align:right; font-weight:700; color:var(--color-success);" id="orc-item-total-${idx}">
+                    ${formatCurrency(totalItem)}
+                </td>
+                <td style="padding:6px 4px; text-align:center;">
+                    <button type="button" class="btn btn-sm btn-danger btn-icon" onclick="removeBudgetRow(${idx})" title="Remover item">&times;</button>
+                </td>
+            </tr>
+        `;
+    });
+
+    recalcOrcTotal();
+}
+
+function recalcOrcTotal() {
+    let subtotal = 0;
+    state.orcItens.forEach((item, idx) => {
+        const areaUnit = (parseFloat(item.largura) || 0) * (parseFloat(item.altura) || 0);
+        const areaTotal = areaUnit * (parseInt(item.quantidade, 10) || 1);
+        const totalItem = areaTotal * (parseFloat(item.precoM2) || 0);
+        subtotal += totalItem;
+
+        const totalCell = document.getElementById(`orc-item-total-${idx}`);
+        if (totalCell) totalCell.textContent = formatCurrency(totalItem);
+    });
+
+    const instalacao = parseFloat(document.getElementById("orc-instalacao-valor")?.value) || 0;
+    const deslocamento = parseFloat(document.getElementById("orc-deslocamento")?.value) || 0;
+    const desconto = parseFloat(document.getElementById("orc-desconto")?.value) || 0;
+
+    const grandTotal = Math.max(0, subtotal + instalacao + deslocamento - desconto);
+    const totalAvista = grandTotal * 0.95;
+
+    const subDisplay = document.getElementById("orc-subtotal-display");
+    if (subDisplay) subDisplay.textContent = formatCurrency(subtotal);
+
+    const totalFinalDisplay = document.getElementById("orc-total-final");
+    if (totalFinalDisplay) totalFinalDisplay.textContent = formatCurrency(grandTotal);
+
+    const avistaDisplay = document.getElementById("orc-total-avista");
+    if (avistaDisplay) avistaDisplay.textContent = formatCurrency(totalAvista);
+
+    const validadeInput = document.getElementById("orc-validade");
+    const validadeDisplay = document.getElementById("orc-validade-display");
+    if (validadeInput && validadeDisplay) {
+        validadeDisplay.textContent = formatDateBR(validadeInput.value) || "15 dias";
+    }
 }
 
 function renderOrcMaterialsTable() {
@@ -1658,6 +1757,182 @@ function renderAgenda() {
 
 // --- VIEW: RELATÓRIOS ---
 function renderRelatorios() {}
+
+function generateFinancialReportPDF() {
+    const previewArea = document.getElementById("relatorio-preview-area");
+    const previewTitle = document.getElementById("relatorio-preview-title");
+    const previewContent = document.getElementById("relatorio-preview-content");
+    if (!previewArea || !previewContent) return;
+
+    previewTitle.textContent = "Relatório Financeiro Geral - " + state.companyName;
+    
+    let totalReceita = 0;
+    let totalDespesa = 0;
+    let rowsHtml = "";
+
+    state.financeiro.forEach(f => {
+        const val = parseFloat(f.valor) || 0;
+        if (f.pago) {
+            if (f.tipo === "Receita") totalReceita += val;
+            else totalDespesa += val;
+        }
+        rowsHtml += `
+            <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:8px;">${formatDateBR(f.data)}</td>
+                <td style="padding:8px;">${f.descricao}</td>
+                <td style="padding:8px;">${f.entidade || '-'}</td>
+                <td style="padding:8px; font-weight:bold; color:${f.tipo === 'Receita' ? '#10b981' : '#ef4444'}">${f.tipo}</td>
+                <td style="padding:8px;">${f.categoria || '-'}</td>
+                <td style="padding:8px; text-align:right; font-weight:bold;">${formatCurrency(val)}</td>
+                <td style="padding:8px; text-align:center;">${f.pago ? '✅ Pago' : '⏳ Pendente'}</td>
+            </tr>
+        `;
+    });
+
+    const saldo = totalReceita - totalDespesa;
+
+    previewContent.innerHTML = `
+        <div style="font-family: Arial, sans-serif; padding:10px;">
+            <div style="display:flex; justify-content:space-between; border-bottom:3px solid #5925e0; padding-bottom:15px; margin-bottom:20px;">
+                <div>
+                    <h2 style="margin:0; color:#5925e0;">${state.companyName}</h2>
+                    <div style="font-size:12px; color:#64748b;">CNPJ: ${state.companyCnpj}</div>
+                </div>
+                <div style="text-align:right;">
+                    <h3 style="margin:0;">RELATÓRIO FINANCEIRO GERAL</h3>
+                    <div style="font-size:12px; color:#64748b;">Gerado em: ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR')}</div>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:15px; margin-bottom:25px;">
+                <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:12px; border-radius:8px; text-align:center;">
+                    <div style="font-size:11px; color:#166534; font-weight:bold;">TOTAL RECEITAS (PAGAS)</div>
+                    <div style="font-size:20px; color:#15803d; font-weight:bold;">${formatCurrency(totalReceita)}</div>
+                </div>
+                <div style="background:#fef2f2; border:1px solid #fecaca; padding:12px; border-radius:8px; text-align:center;">
+                    <div style="font-size:11px; color:#991b1b; font-weight:bold;">TOTAL DESPESAS (PAGAS)</div>
+                    <div style="font-size:20px; color:#b91c1c; font-weight:bold;">${formatCurrency(totalDespesa)}</div>
+                </div>
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:12px; border-radius:8px; text-align:center;">
+                    <div style="font-size:11px; color:#334155; font-weight:bold;">SALDO LÍQUIDO</div>
+                    <div style="font-size:20px; color:${saldo >= 0 ? '#15803d' : '#b91c1c'}; font-weight:bold;">${formatCurrency(saldo)}</div>
+                </div>
+            </div>
+
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <thead>
+                    <tr style="background:#f1f5f9; border-bottom:2px solid #cbd5e1; text-align:left;">
+                        <th style="padding:8px;">Data</th>
+                        <th style="padding:8px;">Descrição</th>
+                        <th style="padding:8px;">Cliente/Fornecedor</th>
+                        <th style="padding:8px;">Tipo</th>
+                        <th style="padding:8px;">Categoria</th>
+                        <th style="padding:8px; text-align:right;">Valor</th>
+                        <th style="padding:8px; text-align:center;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rowsHtml || '<tr><td colspan="7" style="padding:15px; text-align:center; color:#94a3b8;">Nenhum lançamento financeiro registrado.</td></tr>'}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    previewArea.style.display = "block";
+    previewArea.scrollIntoView({ behavior: 'smooth' });
+}
+
+function generateOperationalReportPDF() {
+    const previewArea = document.getElementById("relatorio-preview-area");
+    const previewTitle = document.getElementById("relatorio-preview-title");
+    const previewContent = document.getElementById("relatorio-preview-content");
+    if (!previewArea || !previewContent) return;
+
+    previewTitle.textContent = "Relatório Operacional e Produção - " + state.companyName;
+
+    let osRowsHtml = "";
+    state.ordens_servico.forEach(o => {
+        osRowsHtml += `
+            <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:8px; font-weight:bold;">${o.numero}</td>
+                <td style="padding:8px;">${o.cliente}</td>
+                <td style="padding:8px;">${o.descricao}</td>
+                <td style="padding:8px;">${formatDateBR(o.prazo)}</td>
+                <td style="padding:8px; text-align:right; font-weight:bold;">${formatCurrency(o.valorTotal)}</td>
+                <td style="padding:8px; text-align:center;">${o.status}</td>
+            </tr>
+        `;
+    });
+
+    let estRowsHtml = "";
+    state.materiais.forEach(m => {
+        const qtd = parseFloat(m.quantidade) || 0;
+        const min = parseFloat(m.qtdMinima) || 0;
+        const isBaixo = qtd <= min;
+        estRowsHtml += `
+            <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:8px;"><code>${m.codigo}</code></td>
+                <td style="padding:8px; font-weight:bold;">${m.nome}</td>
+                <td style="padding:8px;">${qtd} ${m.unidade}</td>
+                <td style="padding:8px;">${min} ${m.unidade}</td>
+                <td style="padding:8px; text-align:right;">${formatCurrency(m.precoCompra)}</td>
+                <td style="padding:8px; text-align:center; color:${isBaixo ? '#ef4444' : '#10b981'}; font-weight:bold;">${isBaixo ? '⚠️ ALERTA' : 'OK'}</td>
+            </tr>
+        `;
+    });
+
+    previewContent.innerHTML = `
+        <div style="font-family: Arial, sans-serif; padding:10px;">
+            <div style="display:flex; justify-content:space-between; border-bottom:3px solid #5925e0; padding-bottom:15px; margin-bottom:20px;">
+                <div>
+                    <h2 style="margin:0; color:#5925e0;">${state.companyName}</h2>
+                    <div style="font-size:12px; color:#64748b;">CNPJ: ${state.companyCnpj}</div>
+                </div>
+                <div style="text-align:right;">
+                    <h3 style="margin:0;">RELATÓRIO OPERACIONAL E PRODUÇÃO</h3>
+                    <div style="font-size:12px; color:#64748b;">Gerado em: ${new Date().toLocaleDateString('pt-BR')}</div>
+                </div>
+            </div>
+
+            <h4 style="color:#5925e0; margin-bottom:10px;">1. Ordens de Serviço (Fila e Produção)</h4>
+            <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:30px;">
+                <thead>
+                    <tr style="background:#f1f5f9; border-bottom:2px solid #cbd5e1; text-align:left;">
+                        <th style="padding:8px;">Nº OS</th>
+                        <th style="padding:8px;">Cliente</th>
+                        <th style="padding:8px;">Descrição</th>
+                        <th style="padding:8px;">Prazo</th>
+                        <th style="padding:8px; text-align:right;">Valor</th>
+                        <th style="padding:8px; text-align:center;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${osRowsHtml || '<tr><td colspan="6" style="padding:15px; text-align:center; color:#94a3b8;">Nenhuma OS registrada.</td></tr>'}
+                </tbody>
+            </table>
+
+            <h4 style="color:#5925e0; margin-bottom:10px;">2. Posição de Estoque e Insumos</h4>
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                <thead>
+                    <tr style="background:#f1f5f9; border-bottom:2px solid #cbd5e1; text-align:left;">
+                        <th style="padding:8px;">Código</th>
+                        <th style="padding:8px;">Material</th>
+                        <th style="padding:8px;">Qtd Atual</th>
+                        <th style="padding:8px;">Mínimo</th>
+                        <th style="padding:8px; text-align:right;">Custo Compra</th>
+                        <th style="padding:8px; text-align:center;">Situação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${estRowsHtml || '<tr><td colspan="6" style="padding:15px; text-align:center; color:#94a3b8;">Nenhum material no estoque.</td></tr>'}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    previewArea.style.display = "block";
+    previewArea.scrollIntoView({ behavior: 'smooth' });
+}
 
 // --- VIEW: METAS ---
 function renderMetas() {
@@ -2293,46 +2568,64 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // Botão Adicionar Item no Orçamento (Estilo Visua.com.br)
+    const btnAddItem = document.getElementById("orc-btn-add-item");
+    if (btnAddItem) {
+        btnAddItem.addEventListener("click", () => {
+            addBudgetRow();
+        });
+    }
+
     document.getElementById("orc-btn-salvar").addEventListener("click", async () => {
         const cliente = document.getElementById("orc-cliente").value;
-        const descricao = document.getElementById("orc-descricao").value;
-        const largura = parseFloat(document.getElementById("orc-largura").value) || 1;
-        const altura = parseFloat(document.getElementById("orc-altura").value) || 1;
-        const quantidade = parseInt(document.getElementById("orc-quantidade").value, 10) || 1;
+        const descricao = document.getElementById("orc-descricao").value.trim();
         const validade = document.getElementById("orc-validade").value;
 
         if (!cliente || !descricao) {
-            alert("Informe o Cliente e a Descrição do Serviço.");
+            alert("Informe o Cliente e o Título/Descrição do Orçamento.");
             return;
         }
 
-        let valores = calculateLocalBudget(
-            largura,
-            altura,
-            quantidade,
-            parseFloat(document.getElementById("orc-margem").value) || 50,
-            state.orcMateriaisVinculados,
-            document.getElementById("orc-instalação").value,
-            parseFloat(document.getElementById("orc-deslocamento").value) || 0
-        );
+        if (state.orcItens.length === 0) {
+            alert("Adicione pelo menos 1 item ao orçamento.");
+            return;
+        }
 
+        let subtotal = 0;
+        let resumoItens = [];
+        state.orcItens.forEach(item => {
+            const area = (parseFloat(item.largura) || 0) * (parseFloat(item.altura) || 0) * (parseInt(item.quantidade, 10) || 1);
+            const tot = area * (parseFloat(item.precoM2) || 0);
+            subtotal += tot;
+            resumoItens.push(`${item.produto} (${item.largura}x${item.altura}m, ${item.quantidade}un)`);
+        });
+
+        const instalacao = parseFloat(document.getElementById("orc-instalacao-valor")?.value) || 0;
+        const deslocamento = parseFloat(document.getElementById("orc-deslocamento")?.value) || 0;
+        const desconto = parseFloat(document.getElementById("orc-desconto")?.value) || 0;
+
+        const grandTotal = Math.max(0, subtotal + instalacao + deslocamento - desconto);
+
+        const firstItem = state.orcItens[0] || {};
         const orcId = "orc_" + Date.now();
         const orc = {
             id: orcId,
             data: new Date().toISOString().split("T")[0],
             cliente: cliente,
             produto: descricao,
-            largura: largura,
-            altura: altura,
-            quantidade: quantidade,
-            materiaisUtilizados: state.orcMateriaisVinculados,
-            valorSugerido: valores.precoSugerido,
-            valorFinal: valores.precoSugerido,
+            largura: firstItem.largura || 1.0,
+            altura: firstItem.altura || 1.0,
+            quantidade: firstItem.quantidade || 1,
+            acabamento: firstItem.acabamento || "",
+            itens: state.orcItens,
+            valorSugerido: grandTotal,
+            valorFinal: grandTotal,
+            subtotal: subtotal,
+            instalacao: instalacao,
+            deslocamento: deslocamento,
+            desconto: desconto,
             validade: validade,
-            tipoServico: document.getElementById("orc-tipo-servico").value,
-            objetivo: document.getElementById("orc-objetivo").value,
-            instalacao: document.getElementById("orc-instalação").value,
-            deslocamento: parseFloat(document.getElementById("orc-deslocamento").value) || 0,
+            tipoServico: "comunicacao_visual",
             status: "Pendente",
             companyName: state.companyName,
             companyCnpj: state.companyCnpj,
@@ -2342,18 +2635,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
         await dbSave("orcamentos", orc);
 
-        // CONECTAR COM PRODUÇÃO: Gerar automaticamente uma OS no Kanban de Produção
+        // Enviar Ordem de Serviço para Produção
         const osNum = `OS-${new Date().getFullYear()}-${String(state.ordens_servico.length + 1001).padStart(4, '0')}`;
         const os = {
             id: "os_" + Date.now(),
             numero: osNum,
             cliente: cliente,
-            descricao: `[Orçamento] ${descricao} (${largura}x${altura} m - ${quantidade} un)`,
+            descricao: `[Orçamento] ${descricao} - ${resumoItens.join('; ')}`,
             prazo: validade || new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
             responsavel: state.funcionarios[0] ? state.funcionarios[0].nome : "Aguardando Atribuição",
-            materiaisUtilizados: state.orcMateriaisVinculados || [],
-            custoExtra: parseFloat(document.getElementById("orc-deslocamento").value) || 0,
-            valorTotal: valores.precoSugerido,
+            materiaisUtilizados: [],
+            custoExtra: instalacao + deslocamento,
+            valorTotal: grandTotal,
             status: "Aprovado / Fila",
             financeiroStatus: "Pendente",
             metodoRecebimento: "PIX",
@@ -2363,10 +2656,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         document.getElementById("modal-orcamento").classList.remove("show");
         
-        // Gerar link público seguro com payload de backup
+        // Gerar link público
         const publicUrl = buildPublicBudgetUrl(orc);
         
-        const confirmed = confirm(`✅ Orçamento criado e enviado para a Produção (Kanban)!\n\nLink público rastreável (para enviar ao cliente):\n${publicUrl}\n\nDeseja abrir o orçamento agora?`);
+        const confirmed = confirm(`✅ Orçamento criado e enviado para a Produção (Kanban)!\n\nValor Total: ${formatCurrency(grandTotal)}\n\nLink público rastreável (para enviar ao cliente):\n${publicUrl}\n\nDeseja abrir o orçamento agora?`);
         if (confirmed) {
             window.open(publicUrl, '_blank');
         }
@@ -2725,6 +3018,24 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btn-export-estoque").addEventListener("click", () => exportReportToCSV("estoque-atual"));
     document.getElementById("btn-export-os").addEventListener("click", () => exportReportToCSV("ordens-finalizadas"));
     document.getElementById("btn-export-clientes").addEventListener("click", () => exportReportToCSV("ordens-finalizadas"));
+
+    // Binds para relatórios PDF em tela
+    const btnFinPdf = document.getElementById("btn-print-relatorio-financeiro");
+    if (btnFinPdf) btnFinPdf.addEventListener("click", generateFinancialReportPDF);
+    
+    const btnOpPdf = document.getElementById("btn-print-relatorio-operacional");
+    if (btnOpPdf) btnOpPdf.addEventListener("click", generateOperationalReportPDF);
+
+    // Escutar eventos de atualização de visualizações vindos de abas externas (recibo.html e orcamento-publico.html)
+    window.addEventListener("storage", (e) => {
+        if (e.key === "mp_finance_recibos" || e.key === "mp_finance_orcamentos") {
+            try {
+                if (e.key === "mp_finance_recibos") state.recibos = JSON.parse(e.newValue || "[]");
+                if (e.key === "mp_finance_orcamentos") state.orcamentos = JSON.parse(e.newValue || "[]");
+                renderActiveTab();
+            } catch (err) {}
+        }
+    });
 
     // Render Inicial
     setTimeout(() => {
