@@ -1304,14 +1304,15 @@ function openBudgetModal() {
     document.getElementById("orc-deslocamento").value = "0";
     document.getElementById("orc-desconto").value = "0";
 
-    // Popular clientes
-    const cliSel = document.getElementById("orc-cliente");
-    cliSel.innerHTML = "";
-    state.clientes.forEach(c => {
-        cliSel.innerHTML += `<option value="${c.nome}">${c.nome}</option>`;
-    });
-    if (state.clientes.length === 0) {
-        cliSel.innerHTML = `<option value="">Nenhum cliente cadastrado</option>`;
+    // Popular datalist de clientes
+    const cliInput = document.getElementById("orc-cliente");
+    const cliDatalist = document.getElementById("orc-clientes-list");
+    if (cliInput) cliInput.value = "";
+    if (cliDatalist) {
+        cliDatalist.innerHTML = "";
+        state.clientes.forEach(c => {
+            cliDatalist.innerHTML += `<option value="${c.nome}">${c.nome}</option>`;
+        });
     }
 
     // Adicionar 1 item inicial por padrão
@@ -2577,14 +2578,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     document.getElementById("orc-btn-salvar").addEventListener("click", async () => {
-        const cliente = document.getElementById("orc-cliente").value;
-        const descricao = document.getElementById("orc-descricao").value.trim();
-        const validade = document.getElementById("orc-validade").value;
-
-        if (!cliente || !descricao) {
-            alert("Informe o Cliente e o Título/Descrição do Orçamento.");
-            return;
-        }
+        const clienteInput = document.getElementById("orc-cliente").value.trim();
+        const cliente = clienteInput || "Cliente Geral";
+        
+        const descInput = document.getElementById("orc-descricao").value.trim();
+        const descricao = descInput || "Orçamento de Comunicação Visual";
+        
+        const validade = document.getElementById("orc-validade").value || new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
 
         if (state.orcItens.length === 0) {
             alert("Adicione pelo menos 1 item ao orçamento.");

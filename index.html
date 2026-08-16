@@ -1818,15 +1818,16 @@
     <div class="modal" id="modal-orcamento">
         <div class="modal-content modal-xl">
             <div class="modal-header">
-                <h3 class="modal-title"><i data-lucide="calculator" style="width:18px;height:18px;color:var(--color-primary)"></i> Novo Orçamento</h3>
+                <h3 class="modal-title"><i data-lucide="calculator" style="width:20px;height:20px;color:var(--color-primary)"></i> Novo Orçamento de Comunicação Visual</h3>
                 <button class="modal-close" data-close="modal-orcamento">&times;</button>
             </div>
             <div class="modal-body flex-column gap-3">
                 <!-- CABEÇALHO -->
                 <div class="grid-2">
                     <div class="form-group">
-                        <label class="form-label">Cliente *</label>
-                        <select id="orc-cliente" class="form-control"></select>
+                        <label class="form-label">Cliente (Selecione ou Digite)</label>
+                        <input type="text" id="orc-cliente" class="form-control" placeholder="Ex: João Silva ou Balcão..." list="orc-clientes-list" required>
+                        <datalist id="orc-clientes-list"></datalist>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Validade do Orçamento</label>
@@ -1835,21 +1836,23 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Título / Descrição Geral do Orçamento *</label>
-                    <input type="text" id="orc-descricao" class="form-control" placeholder="Ex: Sinalização externa loja Centro - Ago/2026" required>
+                    <input type="text" id="orc-descricao" class="form-control" placeholder="Ex: Fachada ACM e Fachada em Lona - Loja Centro" required>
                 </div>
 
                 <!-- ITENS DO ORÇAMENTO -->
-                <div style="border:2px solid var(--color-border); border-radius:10px; overflow:hidden; margin-top:4px;">
-                    <div style="background:var(--color-primary); color:#fff; padding:10px 16px; display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-weight:700; font-size:14px;">📋 Itens do Orçamento</span>
-                        <button type="button" class="btn btn-sm" id="orc-btn-add-item" style="background:#fff; color:var(--color-primary); font-weight:700; padding:4px 14px; border-radius:6px;">
+                <div style="border:2px solid var(--color-primary); border-radius:12px; overflow:hidden; margin-top:6px; box-shadow: var(--shadow-sm);">
+                    <div style="background:linear-gradient(90deg, var(--color-primary), #7c3aed); color:#fff; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:700; font-size:14px; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="layers" style="width:16px;height:16px;"></i> Itens e Medidas do Projeto
+                        </span>
+                        <button type="button" class="btn btn-sm btn-light-add" id="orc-btn-add-item">
                             + Adicionar Item
                         </button>
                     </div>
                     <div style="overflow-x:auto;">
                         <table style="width:100%; border-collapse:collapse; font-size:13px;" id="orc-itens-table">
                             <thead>
-                                <tr style="background:#f8fafc; border-bottom:2px solid var(--color-border);">
+                                <tr style="background:#f8fafc; border-bottom:2px solid var(--border-color);">
                                     <th style="padding:10px 12px; text-align:left; min-width:180px;">Produto / Serviço</th>
                                     <th style="padding:10px 8px; text-align:center; min-width:80px;">Larg. (m)</th>
                                     <th style="padding:10px 8px; text-align:center; min-width:80px;">Alt. (m)</th>
@@ -1864,8 +1867,8 @@
                                 <!-- Linhas via JS -->
                             </tbody>
                             <tfoot>
-                                <tr style="border-top:2px solid var(--color-border); background:#f8fafc;">
-                                    <td colspan="5" style="padding:10px 12px; font-size:12px; color:var(--color-text-light);">* Preço calculado: Larg × Alt × Qtd × Preço/m²</td>
+                                <tr style="border-top:2px solid var(--border-color); background:#f8fafc;">
+                                    <td colspan="5" style="padding:10px 12px; font-size:12px; color:var(--color-text-tertiary);">* Preço calculado: Larg × Alt × Qtd × Preço/m²</td>
                                     <td style="padding:10px 8px; text-align:right; font-weight:700;">Subtotal itens:</td>
                                     <td style="padding:10px 8px; text-align:right; font-weight:800; color:var(--color-primary); font-size:15px;" id="orc-subtotal-display">R$ 0,00</td>
                                     <td></td>
@@ -1876,7 +1879,7 @@
                 </div>
 
                 <!-- EXTRAS -->
-                <div class="grid-3">
+                <div class="grid-3 mt-2">
                     <div class="form-group">
                         <label class="form-label">Instalação / Mão de Obra (R$)</label>
                         <input type="number" step="0.01" id="orc-instalacao-valor" class="form-control" value="0" oninput="recalcOrcTotal()">
@@ -1892,19 +1895,19 @@
                 </div>
 
                 <!-- TOTAL FINAL -->
-                <div style="background:linear-gradient(135deg,#5925e0,#a855f7); border-radius:12px; padding:18px 24px; color:#fff; display:flex; justify-content:space-between; align-items:center;">
+                <div style="background:linear-gradient(135deg,#5925e0,#7c3aed); border-radius:12px; padding:20px 26px; color:#fff; display:flex; justify-content:space-between; align-items:center; box-shadow: 0 4px 14px rgba(89,37,224,0.3);">
                     <div>
-                        <div style="font-size:12px; opacity:0.8; margin-bottom:4px;">VALOR TOTAL DO ORÇAMENTO</div>
-                        <div style="font-size:28px; font-weight:800;" id="orc-total-final">R$ 0,00</div>
-                        <div style="font-size:11px; opacity:0.7; margin-top:2px;">À vista com 5% de desc: <strong id="orc-total-avista">R$ 0,00</strong></div>
+                        <div style="font-size:12px; opacity:0.95; font-weight:700; letter-spacing:0.5px; margin-bottom:4px;">VALOR TOTAL DO ORÇAMENTO</div>
+                        <div style="font-size:32px; font-weight:800;" id="orc-total-final">R$ 0,00</div>
+                        <div style="font-size:12px; opacity:0.9; margin-top:2px;">À vista com 5% de desc: <strong id="orc-total-avista" style="color:#a7f3d0;">R$ 0,00</strong></div>
                     </div>
                     <div style="text-align:right;">
-                        <div style="font-size:12px; opacity:0.8;">Validade</div>
-                        <div style="font-size:16px; font-weight:700;" id="orc-validade-display">—</div>
+                        <div style="font-size:12px; opacity:0.8;">Validade da Proposta</div>
+                        <div style="font-size:18px; font-weight:700;" id="orc-validade-display">—</div>
                     </div>
                 </div>
 
-                <!-- Campos ocultos para compatibilidade com código existente -->
+                <!-- Campos ocultos para compatibilidade -->
                 <input type="hidden" id="orc-tipo-servico" value="personalizado">
                 <input type="hidden" id="orc-objetivo" value="">
                 <input type="hidden" id="orc-instalação" value="nao-aplica">
@@ -1917,8 +1920,8 @@
 
                 <div class="flex-between gap-2 border-top pt-3">
                     <button type="button" class="btn btn-outline" data-close="modal-orcamento">Cancelar</button>
-                    <button type="button" class="btn btn-success btn-icon-text" id="orc-btn-salvar">
-                        <i data-lucide="check"></i> Salvar e Gerar Link
+                    <button type="button" class="btn btn-success btn-icon-text btn-lg" id="orc-btn-salvar" style="padding:12px 24px; font-size:14px; font-weight:800; box-shadow:0 4px 12px rgba(16,185,129,0.3);">
+                        <i data-lucide="check-circle"></i> Salvar e Gerar Link
                     </button>
                 </div>
             </div>
