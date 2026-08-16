@@ -1425,14 +1425,18 @@ function recalcOrcTotal() {
     if (totalFinalDisplay) totalFinalDisplay.textContent = formatCurrency(grandTotal);
 
     const avistaDisplay = document.getElementById("orc-total-avista");
-    if (avistaDisplay) avistaDisplay.textContent = formatCurrency(totalAvista);
-
     const validadeInput = document.getElementById("orc-validade");
     const validadeDisplay = document.getElementById("orc-validade-display");
     if (validadeInput && validadeDisplay) {
         validadeDisplay.textContent = formatDateBR(validadeInput.value) || "15 dias";
     }
 }
+
+window.addBudgetRow = addBudgetRow;
+window.removeBudgetRow = removeBudgetRow;
+window.updateBudgetItemField = updateBudgetItemField;
+window.recalcOrcTotal = recalcOrcTotal;
+window.openBudgetModal = openBudgetModal;
 
 function renderOrcMaterialsTable() {
     const tbody = document.querySelector("#orc-table-materiais tbody");
