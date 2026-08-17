@@ -805,24 +805,26 @@
                     </div>
                 </section>
 
-                <!-- 15. ORÇAMENTOS VIEW -->
+                <!-- 15. ORÇAMENTOS VIEW (COMUNICAÇÃO VISUAL - VISUA STYLE) -->
                 <section id="view-orçamentos" class="view-section">
-                    <div class="action-bar">
-                        <input type="text" id="orc-search" class="form-control w-300" placeholder="Buscar orçamentos...">
-                        <button class="btn btn-primary btn-icon-text" id="btn-novo-orcamento">
-                            <i data-lucide="plus"></i> Novo Orçamento
+                    <div class="action-bar mb-3">
+                        <div class="flex-align gap-2">
+                            <input type="text" id="orc-search" class="form-control w-300" placeholder="🔍 Buscar orçamento por cliente ou projeto...">
+                        </div>
+                        <button class="btn btn-primary btn-icon-text btn-lg" onclick="openBudgetModal()" style="font-weight:700;">
+                            <i data-lucide="plus-circle"></i> + Criar Novo Orçamento
                         </button>
                     </div>
 
-                    <!-- Cards de Resumo Executivo do Orçamento Total -->
-                    <div class="metrics-grid mt-3">
+                    <!-- Métricas Executivas do Módulo de Orçamentos -->
+                    <div class="metrics-grid mb-3">
                         <div class="metric-card">
                             <div class="metric-header">
-                                <span class="metric-title">Total de Orçamentos</span>
+                                <span class="metric-title">Total Emitidos</span>
                                 <div class="metric-icon primary"><i data-lucide="calculator"></i></div>
                             </div>
                             <div class="metric-value" id="orc-metric-count">0</div>
-                            <span class="metric-change neutral">Propostas Emitidas</span>
+                            <span class="metric-change neutral">Propostas Ativas</span>
                         </div>
 
                         <div class="metric-card">
@@ -849,39 +851,41 @@
                                 <div class="metric-icon info"><i data-lucide="trending-up"></i></div>
                             </div>
                             <div class="metric-value" id="orc-metric-conversao">0%</div>
-                            <span class="metric-change positive">Aprovação Comercial</span>
+                            <span class="metric-change positive">Taxa de Aprovação</span>
                         </div>
                     </div>
 
-                    <div class="card mt-3">
-                        <div class="card-header">
-                            <h3 class="card-title">Seleção rápida por tipo de serviço</h3>
-                        </div>
-                        <div class="card-body">
-                            <div class="ai-suggestions" id="orc-service-chips">
-                                <button type="button" class="ai-suggest-btn" data-service="lona">Lonas</button>
-                                <button type="button" class="ai-suggest-btn" data-service="adesivo">Adesivos</button>
-                                <button type="button" class="ai-suggest-btn" data-service="impressao">Impressão</button>
-                                <button type="button" class="ai-suggest-btn" data-service="faixada">Faixadas</button>
-                                <button type="button" class="ai-suggest-btn" data-service="acrilico">Acrílico / ACM</button>
+                    <!-- Atalhos Rápidos por Produto Comercial -->
+                    <div class="card mb-3" style="background: linear-gradient(90deg, var(--bg-card), var(--bg-app)); border-left: 4px solid var(--color-primary);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                            <div>
+                                <strong style="font-size:14px; color:var(--color-primary);">⚡ Criação Rápida de Orçamento:</strong>
+                                <span class="text-sm text-secondary" style="display:block;">Clique em um modelo de insumo para abrir um orçamento pré-configurado:</span>
                             </div>
-                            <div class="text-sm text-secondary mt-2" id="orc-service-selected-label">Selecione um tipo para preparar o orçamento.</div>
+                            <div class="flex-row gap-2 flex-wrap">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="openBudgetModal('lona')">🖼️ Lona 440g (R$65/m²)</button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="openBudgetModal('adesivo')">🏷️ Adesivo Vinil (R$75/m²)</button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="openBudgetModal('acm')">🏢 Fachada ACM (R$220/m²)</button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="openBudgetModal('pvc')">🪧 Placa PVC 3mm (R$130/m²)</button>
+                                <button type="button" class="btn btn-outline btn-sm" onclick="openBudgetModal('acrilico')">💡 Acrílico 3mm (R$350/m²)</button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="card mt-3">
+                    <!-- Tabela de Orçamentos -->
+                    <div class="card">
                         <div class="table-responsive">
                             <table class="table" id="table-orcamentos">
                                 <thead>
                                     <tr>
                                         <th>Data</th>
                                         <th>Cliente</th>
-                                        <th>Serviço/Produto</th>
-                                        <th>Dimensões (m)</th>
-                                        <th>Preço Final</th>
+                                        <th>Título do Orçamento</th>
+                                        <th>Resumo dos Itens</th>
+                                        <th>Valor Total</th>
                                         <th>Status</th>
-                                        <th>Interesse (Views)</th>
-                                        <th>Ações</th>
+                                        <th>Acessos (Views)</th>
+                                        <th style="text-align:right;">Ações Comercial</th>
                                     </tr>
                                 </thead>
                                 <tbody></tbody>
@@ -1814,63 +1818,74 @@
         </div>
     </div>
 
-    <!-- MODAL 8: ORÇAMENTO (ESTILO VISUA) -->
+    <!-- MODAL 8: ORÇAMENTO (ESTILO VISUA COMUNICAÇÃO VISUAL) -->
     <div class="modal" id="modal-orcamento">
         <div class="modal-content modal-xl">
-            <div class="modal-header">
-                <h3 class="modal-title"><i data-lucide="calculator" style="width:20px;height:20px;color:var(--color-primary)"></i> Novo Orçamento de Comunicação Visual</h3>
+            <div class="modal-header" style="background:var(--bg-app); border-bottom:2px solid var(--border-color); padding:16px 24px;">
+                <h3 class="modal-title" style="font-size:18px; display:flex; align-items:center; gap:8px;">
+                    <i data-lucide="calculator" style="width:22px;height:22px;color:var(--color-primary)"></i> Novo Orçamento de Comunicação Visual
+                </h3>
                 <button class="modal-close" data-close="modal-orcamento">&times;</button>
             </div>
-            <div class="modal-body flex-column gap-3">
-                <!-- CABEÇALHO -->
+            <div class="modal-body flex-column gap-3" style="padding:24px;">
+                <!-- DADOS DO CLIENTE E VALIDADE -->
                 <div class="grid-2">
                     <div class="form-group">
-                        <label class="form-label">Cliente (Selecione ou Digite)</label>
-                        <input type="text" id="orc-cliente" class="form-control" placeholder="Ex: João Silva ou Balcão..." list="orc-clientes-list" required>
+                        <label class="form-label" style="font-weight:700;">Cliente (Digite o nome ou escolha)</label>
+                        <input type="text" id="orc-cliente" class="form-control" placeholder="Ex: João Silva, Cliente Balcão..." list="orc-clientes-list" required style="font-size:14px;">
                         <datalist id="orc-clientes-list"></datalist>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Validade do Orçamento</label>
-                        <input type="date" id="orc-validade" class="form-control">
+                        <label class="form-label" style="font-weight:700;">Validade da Proposta</label>
+                        <input type="date" id="orc-validade" class="form-control" style="font-size:14px;">
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Título / Descrição Geral do Orçamento *</label>
-                    <input type="text" id="orc-descricao" class="form-control" placeholder="Ex: Fachada ACM e Fachada em Lona - Loja Centro" required>
+                    <label class="form-label" style="font-weight:700;">Título / Projeto Geral *</label>
+                    <input type="text" id="orc-descricao" class="form-control" placeholder="Ex: Fachada ACM e Banner Promocional - Loja Centro" required style="font-size:14px;">
                 </div>
 
-                <!-- ITENS DO ORÇAMENTO -->
-                <div style="border:2px solid var(--color-primary); border-radius:12px; overflow:hidden; margin-top:6px; box-shadow: var(--shadow-sm);">
-                    <div style="background:linear-gradient(90deg, var(--color-primary), #7c3aed); color:#fff; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+                <!-- ITENS DO ORÇAMENTO (COM PRESETS DE 1-CLIQUE) -->
+                <div style="border:2px solid var(--color-primary); border-radius:12px; overflow:hidden; margin-top:6px; background:var(--bg-card); box-shadow: var(--shadow-sm);">
+                    <div style="background:linear-gradient(90deg, var(--color-primary), #7c3aed); color:#fff; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                         <span style="font-weight:700; font-size:14px; display:flex; align-items:center; gap:8px;">
-                            <i data-lucide="layers" style="width:16px;height:16px;"></i> Itens e Medidas do Projeto
+                            <i data-lucide="layers" style="width:18px;height:18px;"></i> Itens e Medidas (m²)
                         </span>
-                        <button type="button" class="btn btn-sm btn-light-add" id="orc-btn-add-item">
-                            + Adicionar Item
-                        </button>
+                        <div class="flex-row gap-2 flex-wrap" style="align-items:center;">
+                            <span style="font-size:11px; opacity:0.9;">Adicionar Rápido:</span>
+                            <button type="button" class="btn btn-sm btn-light-add" onclick="addBudgetRow({produto:'Lona 440g c/ Ilhós', largura:1, altura:1, quantidade:1, precoM2:65, acabamento:'Ilhós a cada 50cm'})">+ Lona (R$65)</button>
+                            <button type="button" class="btn btn-sm btn-light-add" onclick="addBudgetRow({produto:'Adesivo Vinil Impresso', largura:1, altura:1, quantidade:1, precoM2:75, acabamento:'Sem lamination'})">+ Adesivo (R$75)</button>
+                            <button type="button" class="btn btn-sm btn-light-add" onclick="addBudgetRow({produto:'Placa ACM 3mm c/ Vinil', largura:1, altura:1, quantidade:1, precoM2:220, acabamento:'Estrutura metálica'})">+ ACM (R$220)</button>
+                            <button type="button" class="btn btn-sm btn-light-add" onclick="addBudgetRow({produto:'Placa PVC 3mm Impresso', largura:1, altura:1, quantidade:1, precoM2:130, acabamento:'Fita dupla face'})">+ PVC (R$130)</button>
+                        </div>
                     </div>
-                    <div style="overflow-x:auto;">
+
+                    <div style="overflow-x:auto; width:100%;">
                         <table style="width:100%; border-collapse:collapse; font-size:13px;" id="orc-itens-table">
                             <thead>
-                                <tr style="background:#f8fafc; border-bottom:2px solid var(--border-color);">
-                                    <th style="padding:10px 12px; text-align:left; min-width:180px;">Produto / Serviço</th>
-                                    <th style="padding:10px 8px; text-align:center; min-width:80px;">Larg. (m)</th>
-                                    <th style="padding:10px 8px; text-align:center; min-width:80px;">Alt. (m)</th>
-                                    <th style="padding:10px 8px; text-align:center; min-width:60px;">Qtd</th>
-                                    <th style="padding:10px 8px; text-align:center; min-width:100px;">Preço/m²</th>
-                                    <th style="padding:10px 8px; text-align:left; min-width:130px;">Acabamento</th>
-                                    <th style="padding:10px 8px; text-align:right; min-width:100px;">Total</th>
-                                    <th style="padding:4px 8px; min-width:40px;"></th>
+                                <tr style="background:#f8fafc; border-bottom:2px solid var(--border-color); color:var(--color-text-secondary);">
+                                    <th style="padding:12px 10px; text-align:left; min-width:200px;">Produto / Descrição</th>
+                                    <th style="padding:12px 8px; text-align:center; min-width:80px;">Larg (m)</th>
+                                    <th style="padding:12px 8px; text-align:center; min-width:80px;">Alt (m)</th>
+                                    <th style="padding:12px 8px; text-align:center; min-width:60px;">Qtd</th>
+                                    <th style="padding:12px 8px; text-align:center; min-width:100px;">R$ / m²</th>
+                                    <th style="padding:12px 10px; text-align:left; min-width:140px;">Acabamento</th>
+                                    <th style="padding:12px 10px; text-align:right; min-width:110px;">Total Item</th>
+                                    <th style="padding:6px 8px; min-width:40px;"></th>
                                 </tr>
                             </thead>
                             <tbody id="orc-itens-tbody">
-                                <!-- Linhas via JS -->
+                                <!-- Linhas renderizadas dinamicamente pelo JS -->
                             </tbody>
                             <tfoot>
                                 <tr style="border-top:2px solid var(--border-color); background:#f8fafc;">
-                                    <td colspan="5" style="padding:10px 12px; font-size:12px; color:var(--color-text-tertiary);">* Preço calculado: Larg × Alt × Qtd × Preço/m²</td>
-                                    <td style="padding:10px 8px; text-align:right; font-weight:700;">Subtotal itens:</td>
-                                    <td style="padding:10px 8px; text-align:right; font-weight:800; color:var(--color-primary); font-size:15px;" id="orc-subtotal-display">R$ 0,00</td>
+                                    <td colspan="5" style="padding:12px 14px; font-size:12px; color:var(--color-text-tertiary);">
+                                        <button type="button" class="btn btn-outline btn-sm" onclick="addBudgetRow()" style="font-weight:700;">
+                                            <i data-lucide="plus"></i> + Adicionar Outro Item
+                                        </button>
+                                    </td>
+                                    <td style="padding:12px 10px; text-align:right; font-weight:700;">Subtotal dos Itens:</td>
+                                    <td style="padding:12px 10px; text-align:right; font-weight:800; color:var(--color-primary); font-size:16px;" id="orc-subtotal-display">R$ 0,00</td>
                                     <td></td>
                                 </tr>
                             </tfoot>
@@ -1878,31 +1893,31 @@
                     </div>
                 </div>
 
-                <!-- EXTRAS -->
+                <!-- ADICIONAIS DE MÃO DE OBRA E FRETE -->
                 <div class="grid-3 mt-2">
                     <div class="form-group">
-                        <label class="form-label">Instalação / Mão de Obra (R$)</label>
-                        <input type="number" step="0.01" id="orc-instalacao-valor" class="form-control" value="0" oninput="recalcOrcTotal()">
+                        <label class="form-label" style="font-weight:600;">Instalação / Mão de Obra (R$)</label>
+                        <input type="number" step="0.01" id="orc-instalacao-valor" class="form-control" value="0" oninput="recalcOrcTotal()" style="font-size:14px;">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Frete / Deslocamento (R$)</label>
-                        <input type="number" step="0.01" id="orc-deslocamento" class="form-control" value="0" oninput="recalcOrcTotal()">
+                        <label class="form-label" style="font-weight:600;">Frete / Deslocamento (R$)</label>
+                        <input type="number" step="0.01" id="orc-deslocamento" class="form-control" value="0" oninput="recalcOrcTotal()" style="font-size:14px;">
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Desconto (R$)</label>
-                        <input type="number" step="0.01" id="orc-desconto" class="form-control" value="0" oninput="recalcOrcTotal()">
+                        <label class="form-label" style="font-weight:600;">Desconto Comercial (R$)</label>
+                        <input type="number" step="0.01" id="orc-desconto" class="form-control" value="0" oninput="recalcOrcTotal()" style="font-size:14px;">
                     </div>
                 </div>
 
-                <!-- TOTAL FINAL -->
-                <div style="background:linear-gradient(135deg,#5925e0,#7c3aed); border-radius:12px; padding:20px 26px; color:#fff; display:flex; justify-content:space-between; align-items:center; box-shadow: 0 4px 14px rgba(89,37,224,0.3);">
+                <!-- RESUMO TOTAL DO ORÇAMENTO (GRADIENTE DESTACADO) -->
+                <div style="background:linear-gradient(135deg,#5925e0,#7c3aed); border-radius:12px; padding:20px 28px; color:#fff; display:flex; justify-content:space-between; align-items:center; box-shadow: 0 4px 16px rgba(89,37,224,0.35);">
                     <div>
-                        <div style="font-size:12px; opacity:0.95; font-weight:700; letter-spacing:0.5px; margin-bottom:4px;">VALOR TOTAL DO ORÇAMENTO</div>
-                        <div style="font-size:32px; font-weight:800;" id="orc-total-final">R$ 0,00</div>
-                        <div style="font-size:12px; opacity:0.9; margin-top:2px;">À vista com 5% de desc: <strong id="orc-total-avista" style="color:#a7f3d0;">R$ 0,00</strong></div>
+                        <div style="font-size:12px; opacity:0.95; font-weight:700; letter-spacing:0.8px; margin-bottom:4px;">VALOR TOTAL DO ORÇAMENTO</div>
+                        <div style="font-size:34px; font-weight:800;" id="orc-total-final">R$ 0,00</div>
+                        <div style="font-size:12px; opacity:0.9; margin-top:2px;">À vista com 5% de desc: <strong id="orc-total-avista" style="color:#a7f3d0; font-size:14px;">R$ 0,00</strong></div>
                     </div>
                     <div style="text-align:right;">
-                        <div style="font-size:12px; opacity:0.8;">Validade da Proposta</div>
+                        <div style="font-size:12px; opacity:0.8;">Validade</div>
                         <div style="font-size:18px; font-weight:700;" id="orc-validade-display">—</div>
                     </div>
                 </div>
@@ -1918,9 +1933,9 @@
                 <input type="hidden" id="orc-material-sel" value="">
                 <input type="hidden" id="orc-material-qtd" value="0">
 
-                <div class="flex-between gap-2 border-top pt-3">
-                    <button type="button" class="btn btn-outline" data-close="modal-orcamento">Cancelar</button>
-                    <button type="button" class="btn btn-success btn-icon-text btn-lg" id="orc-btn-salvar" style="padding:12px 24px; font-size:14px; font-weight:800; box-shadow:0 4px 12px rgba(16,185,129,0.3);">
+                <div class="flex-between gap-2 border-top pt-3" style="margin-top:8px;">
+                    <button type="button" class="btn btn-outline" data-close="modal-orcamento" style="padding:10px 20px; font-size:14px;">Cancelar</button>
+                    <button type="button" class="btn btn-success btn-icon-text btn-lg" onclick="saveBudget()" id="orc-btn-salvar" style="padding:12px 28px; font-size:15px; font-weight:800; box-shadow:0 4px 14px rgba(16,185,129,0.4);">
                         <i data-lucide="check-circle"></i> Salvar e Gerar Link
                     </button>
                 </div>
